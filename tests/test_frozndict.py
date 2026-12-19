@@ -6,6 +6,7 @@
 # except according to those terms.
 # pylint: disable=missing-function-docstring,redefined-outer-name
 
+import copy
 from operator import ior
 
 import pytest
@@ -39,6 +40,12 @@ def test_vars(frozen_dict):
 
 def test_copy(frozen_dict):
     assert frozen_dict.copy() == frozen_dict
+
+
+def test_immutable_copies_return_self(frozen_dict):
+    assert frozen_dict.copy() is frozen_dict
+    assert copy.copy(frozen_dict) is frozen_dict
+    assert copy.deepcopy(frozen_dict) is not frozen_dict
 
 
 def test__dir(frozen_dict):
@@ -92,6 +99,54 @@ def test_creation_inception(frozen_dict):
     assert frozen_dict["foo"] == 1
 
 
+def test_constructor_copies_mutable_dict_source():
+    source = {"key": 1}
+    frozen = frozendict(source)
+    source["key"] = 2
+    source["new"] = 3
+    assert dict(frozen.items()) == {"key": 1}
+
+
+def test_equal_distinct_maps_and_insertion_order():
+    first = frozendict([("a", 1), ("b", 2)])
+    second = frozendict([("b", 2), ("a", 1)])
+    assert first is not second
+    assert first == second
+    assert first == {"a": 1, "b": 2}
+    assert first != frozendict([("a", 1), ("b", 3)])
+
+
+def test_duplicate_equal_keys_keep_first_key_and_last_value():
+    class Key:
+        def __init__(self, value):
+            self.value = value
+
+        def __hash__(self):
+            return 1
+
+        def __eq__(self, other):
+            return isinstance(other, Key) and self.value == other.value
+
+    first = Key("same")
+    duplicate = Key("same")
+    collision = Key("different")
+    frozen = frozendict(
+        [(first, "first"), (collision, "collision"), (duplicate, "last")]
+    )
+
+    assert len(frozen) == 2
+    assert list(frozen)[0] is first
+    assert frozen[first] == "last"
+    assert frozen[collision] == "collision"
+
+
+def test_unhashable_values_are_allowed_until_hashing():
+    frozen = frozendict({"list": [], "dict": {}})
+    assert len(frozen) == 2
+    with pytest.raises(TypeError):
+        hash(frozen)
+
+
 def test_or(frozen_dict, frozen_empty_dict):
     result = frozen_dict | frozen_empty_dict
     assert result is not None
@@ -111,6 +166,36 @@ def test_hash_consistency():
     d2 = frozendict(b=2, a=1)
     assert hash(d1) == hash(d2)
     assert d1 == d2
+
+
+def test_equality_checks_simple_values():
+    assert frozendict(value=1) != frozendict(value=2)
+    assert frozendict(value=1) == {"value": 1}
+    assert frozendict(value=1) != {"value": 2}
+
+
+def test_equal_numeric_keys_with_matching_python_hash():
+    result = frozendict([(-1, "first"), (-1.0, "last")])
+    assert len(result) == 1
+    assert result[-1] == "last"
+    assert result[-1.0] == "last"
+
+
+def test_string_subclasses_keep_custom_hash_behavior():
+    hash_calls = []
+
+    class Key(str):
+        def __hash__(self):
+            hash_calls.append(None)
+            return super().__hash__()
+
+    key = Key("key")
+    frozen = frozendict([(key, 1)])
+    hash_calls.clear()
+
+    assert frozen[key] == 1
+    assert frozen[key] == 1
+    assert len(hash_calls) == 2
 
 
 def test_fromkeys():

@@ -79,9 +79,9 @@ class TestCopy:
         c = copy.copy(simple)
         assert isinstance(c, frozendict)
 
-    def test_copy_dot_copy_is_not_same_object(self, simple):
+    def test_copy_dot_copy_is_same_object(self, simple):
         c = copy.copy(simple)
-        assert c is not simple
+        assert c is simple
 
     def test_copy_dot_copy_same_hash(self, simple):
         c = copy.copy(simple)

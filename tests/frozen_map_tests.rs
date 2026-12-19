@@ -16,6 +16,15 @@ fn hash_of<T: Hash>(val: &T) -> u64 {
     h.finish()
 }
 
+#[derive(Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct CollisionKey(i32);
+
+impl Hash for CollisionKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        0_u8.hash(state);
+    }
+}
+
 #[test]
 fn test_new_empty() {
     let m: FrozenMap<&str, i32> = FrozenMap::new([]);
@@ -40,33 +49,40 @@ fn test_new_multiple_entries() {
 }
 
 #[test]
-fn test_new_deduplication_last_write_wins() {
-    let m: FrozenMap<&str, i32> = FrozenMap::new([("a", 1), ("a", 99)]);
-    assert_eq!(m.len(), 1, "duplicate key should be deduplicated");
-    assert_eq!(m.get("a"), Some(&99), "last value must win");
+fn test_new_duplicate_keys_use_last_value_and_first_position() {
+    let m: FrozenMap<&str, i32> = FrozenMap::new([("a", 1), ("b", 2), ("a", 99)]);
+    assert_eq!(m.len(), 2);
+    assert_eq!(m["a"], 99);
+    assert_eq!(m.keys().copied().collect::<Vec<_>>(), vec!["a", "b"]);
 }
 
 #[test]
-fn test_new_deduplication_three_values_last_wins() {
-    let m: FrozenMap<&str, i32> = FrozenMap::new([("x", 1), ("x", 2), ("x", 3)]);
-    assert_eq!(m.len(), 1);
-    assert_eq!(m.get("x"), Some(&3));
-}
-
-#[test]
-fn test_new_entries_are_sorted() {
+fn test_new_entries_preserve_insertion_order() {
     let m: FrozenMap<&str, i32> = FrozenMap::new([("z", 26), ("a", 1), ("m", 13)]);
     let keys: Vec<&str> = m.keys().copied().collect();
-    assert_eq!(keys, vec!["a", "m", "z"]);
+    assert_eq!(keys, vec!["z", "a", "m"]);
 }
 
 #[test]
 fn test_new_many_duplicates_and_uniques() {
     let m: FrozenMap<i32, i32> = FrozenMap::new([(1, 10), (2, 20), (1, 11), (3, 30), (2, 21)]);
     assert_eq!(m.len(), 3);
-    assert_eq!(m.get(&1), Some(&11));
-    assert_eq!(m.get(&2), Some(&21));
-    assert_eq!(m.get(&3), Some(&30));
+    assert_eq!(m[&1], 11);
+    assert_eq!(m[&2], 21);
+    assert_eq!(m[&3], 30);
+}
+
+#[test]
+fn test_new_deduplicates_without_collapsing_hash_collisions() {
+    let map = FrozenMap::new([
+        (CollisionKey(1), "first"),
+        (CollisionKey(2), "collision"),
+        (CollisionKey(1), "last"),
+    ]);
+
+    assert_eq!(map.len(), 2);
+    assert_eq!(map.get(&CollisionKey(1)), Some(&"last"));
+    assert_eq!(map.get(&CollisionKey(2)), Some(&"collision"));
 }
 
 #[test]
@@ -79,7 +95,7 @@ fn test_fromkeys_basic() {
 }
 
 #[test]
-fn test_fromkeys_duplicate_keys_deduplicated() {
+fn test_fromkeys_deduplicates_keys() {
     let m = FrozenMap::fromkeys(["a", "a", "b"], 1_i32);
     assert_eq!(m.len(), 2);
 }
@@ -144,24 +160,24 @@ fn test_contains_key_not_found() {
 }
 
 #[test]
-fn test_keys_sorted_order() {
+fn test_keys_preserve_insertion_order() {
     let m: FrozenMap<&str, i32> = FrozenMap::new([("c", 3), ("a", 1), ("b", 2)]);
     let keys: Vec<&str> = m.keys().copied().collect();
-    assert_eq!(keys, vec!["a", "b", "c"]);
+    assert_eq!(keys, vec!["c", "a", "b"]);
 }
 
 #[test]
-fn test_values_in_key_sorted_order() {
+fn test_values_preserve_insertion_order() {
     let m: FrozenMap<&str, i32> = FrozenMap::new([("c", 3), ("a", 1), ("b", 2)]);
     let vals: Vec<i32> = m.values().copied().collect();
-    assert_eq!(vals, vec![1, 2, 3]);
+    assert_eq!(vals, vec![3, 1, 2]);
 }
 
 #[test]
-fn test_items_sorted_by_key() {
+fn test_items_preserve_insertion_order() {
     let m: FrozenMap<&str, i32> = FrozenMap::new([("b", 2), ("a", 1)]);
     let items: Vec<(&str, i32)> = m.items().map(|(k, v)| (*k, *v)).collect();
-    assert_eq!(items, vec![("a", 1), ("b", 2)]);
+    assert_eq!(items, vec![("b", 2), ("a", 1)]);
 }
 
 #[test]
@@ -191,6 +207,7 @@ fn test_equality_different_insertion_order() {
     let m1: FrozenMap<&str, i32> = FrozenMap::new([("a", 1), ("b", 2)]);
     let m2: FrozenMap<&str, i32> = FrozenMap::new([("b", 2), ("a", 1)]);
     assert_eq!(m1, m2);
+    assert_eq!(hash_of(&m1), hash_of(&m2));
 }
 
 #[test]
@@ -388,6 +405,7 @@ fn test_merge_overlapping_keys_other_wins() {
     let a: FrozenMap<&str, i32> = FrozenMap::new([("a", 1), ("b", 2)]);
     let b: FrozenMap<&str, i32> = FrozenMap::new([("b", 99), ("c", 3)]);
     let merged = a.merge(&b);
+    assert_eq!(merged.len(), 3);
     assert_eq!(merged["b"], 99);
     assert_eq!(merged["a"], 1);
     assert_eq!(merged["c"], 3);
@@ -527,6 +545,7 @@ fn test_union_combines_all_keys() {
     assert!(u.contains_key("a"));
     assert!(u.contains_key("b"));
     assert!(u.contains_key("c"));
+    assert_eq!(u["b"], 2);
 }
 
 #[test]
@@ -534,6 +553,7 @@ fn test_union_self_takes_priority() {
     let a: FrozenMap<&str, i32> = FrozenMap::new([("x", 1)]);
     let b: FrozenMap<&str, i32> = FrozenMap::new([("x", 999)]);
     let u = a.union(&b);
+    assert_eq!(u.len(), 1);
     assert_eq!(u["x"], 1);
 }
 
@@ -589,6 +609,9 @@ fn test_stress_many_duplicate_keys() {
         .collect();
     let m: FrozenMap<i32, i32> = FrozenMap::new(pairs);
     assert_eq!(m.len(), 10);
+    for key in 0..10 {
+        assert_eq!(m[&key], 991 + key);
+    }
 }
 
 #[test]
