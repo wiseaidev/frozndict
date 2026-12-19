@@ -15,7 +15,7 @@
 #![cfg_attr(not(feature = "std"), doc = "")]
 #![cfg_attr(feature = "std", doc = include_str!("../README.md"))]
 #![cfg_attr(feature = "std", doc = include_str!("../RUST.md"))]
-#![cfg_attr(not(feature = "node"), forbid(unsafe_code))]
+#![cfg_attr(not(any(feature = "node", feature = "python")), forbid(unsafe_code))]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 extern crate alloc;

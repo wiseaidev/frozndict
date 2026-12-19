@@ -32,6 +32,13 @@ from math import sqrt
 from time import time
 
 try:
+    # pylint: disable=no-name-in-module
+    from builtins import frozendict as py_frozendict
+
+except ImportError:
+    print("  [skipped] Your Python version is below 3.15.", file=sys.stderr)
+
+try:
     from frozndict import frozendict as RustFrozenDict
 except ImportError:
     RustFrozenDict = None
@@ -300,6 +307,8 @@ def main(number):
                     candidates.append((CFrozenDict(plain_dict), "frozendict"))
                 if ImmutableMap is not None:
                     candidates.append((ImmutableMap(plain_dict), "Map"))
+                if py_frozendict is not None:
+                    candidates.append((py_frozendict(plain_dict), "py315_frozendict"))
 
                 print(sep_minor * sep_n)
                 for o, _ in candidates:
@@ -343,12 +352,16 @@ def main(number):
                         "pickle.loads",
                     ) and isinstance(o, dict):
                         continue
-
                     bench_res = autorange(
                         stmt=benchmark["code"],
                         setup=benchmark["setup"],
                         globals={
-                            "o": copy(o) if isinstance(o, dict) else o,
+                            "o": (
+                                copy(o)
+                                if isinstance(o, dict)
+                                and not isinstance(o, RustFrozenDict)
+                                else o
+                            ),
                             "get_uuid": get_uuid,
                             "d": plain_dict.copy(),
                             "one_key": one_key,

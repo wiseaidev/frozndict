@@ -3,7 +3,7 @@
 # 🐍 frozndict Python Documentation
 
 [![frozndict logo](https://raw.githubusercontent.com/wiseaidev/frozndict/refs/heads/main/assets/banner.png)](https://github.com/wiseaidev/frozndict)
-
+[![Python](https://img.shields.io/badge/python-3.15+-blue.svg)](https://www.python.org/downloads/)
 [![PyPI](https://img.shields.io/pypi/v/frozndict.svg)](https://pypi.org/project/frozndict)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/wiseaidev/frozndict/blob/main/LICENSE)
 
@@ -112,6 +112,7 @@ False
 >>> d = FrozenDict({"a": 1})
 >>> d2 = copy.copy(d)      # O(1) Arc clone
 >>> d3 = copy.deepcopy(d)  # O(1): immutable, so deep == shallow
+>>> assert d == d2 == d3
 ```
 
 ### Pickle
@@ -135,19 +136,6 @@ False
 ...     print(e)             # 'frozendict' object does not support mutation
 ...
 'frozendict' object does not support mutation
-```
-
-### Nested auto-freeze
-
-When constructing from a dict containing lists, sets, or nested dicts, values
-are automatically frozen:
-
-```python
->>> d = FrozenDict({"nums": [1, 2, 3], "tags": {"rust", "python"}})
->>> print(type(d["nums"]))  # <class 'tuple'>
-<class 'tuple'>
->>> print(type(d["tags"]))  # <class 'frozenset'>
-<class 'frozenset'>
 ```
 
 ## 📖 API Reference

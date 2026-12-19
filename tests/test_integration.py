@@ -295,9 +295,9 @@ def test_nested_string_value(nested):
     assert nested["z"] == "hello"
 
 
-def test_copy_shares_no_identity_with_original(simple):
+def test_copy_shares_identity_with_original(simple):
     copy = simple.copy()
-    assert copy is not simple
+    assert copy is simple
 
 
 def test_frozendict_smaller_than_regular_dict():

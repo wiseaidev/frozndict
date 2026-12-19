@@ -167,7 +167,7 @@ def example_copy_deepcopy() -> None:
 
     print(f"  original:               {d}")
     print(f"  copy.copy(d) == d:      {c1 == d}")
-    print(f"  copy.copy(d) is d:      {c1 is d}  (new Python object, shared Arc)")
+    print(f"  copy.copy(d) is d:      {c1 is d}  (immutable object reused)")
     print(f"  copy.deepcopy(d) == d:  {c2 == d}")
     print(f"  d.copy() == d:          {m1 == d}")
     print(f"  hash preserved:         {hash(c1) == hash(d)}")

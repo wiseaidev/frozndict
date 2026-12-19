@@ -6,9 +6,9 @@ History
 ------------------
 
 * **Modular Architecture**: Refactored core Rust map into a cleaner, multi-module structure.
-* **Full Python API Parity**: 
+* **Full Python API Parity**:
   * Added `fromkeys` support.
-  * Added mutation guard stubs (`update`, `clear`, `pop`, etc.) to strictly raise `TypeError`. 
+  * Added mutation guard stubs (`update`, `clear`, `pop`, etc.) to strictly raise `TypeError`.
   * Implemented `__class_getitem__` support to return `None` or `types.GenericAlias`.
 * **View Improvements**: Fixed `isdisjoint` and set operators (`&`, `|`, `-`, `^`) for views.
 * **Correctness**: Ensured order-independent deep equality (`__eq__`) and fixed edge cases causing test failures.

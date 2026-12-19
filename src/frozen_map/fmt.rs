@@ -11,7 +11,18 @@
 //! helper for human-readable output of [`FrozenMap`](super::FrozenMap) values.
 //!
 //! All implementations iterate over the ordered `keys` / `vals` slices and
-//! require only `O(n)` work.
+//! require only O(n) work. The output format matches Python's frozendict
+//! representation for consistency across language bindings.
+//!
+//! ## Output Format
+//!
+//! Both `Debug` and `Display` use the format:
+//!
+//! ```text
+//! frozendict({key1: value1, key2: value2, ...})
+//! ```
+//!
+//! Entries are emitted in insertion order.
 
 use super::FrozenMap;
 use alloc::string::String;
@@ -26,7 +37,31 @@ where
     /// Formats the map as `frozendict({k: v, ...})` using the `Debug` format
     /// for both keys and values.
     ///
-    /// Entries are emitted in insertion (sorted-key) order.  O(n).
+    /// Entries are emitted in insertion order.
+    ///
+    /// # Arguments
+    ///
+    /// * `f` - The formatter to write to
+    ///
+    /// # Returns
+    ///
+    /// A `fmt::Result` indicating success or failure.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use frozendict::frozen_map::FrozenMap;
+    ///
+    /// let map: FrozenMap<&str, i32> = FrozenMap::new([("a", 1)]);
+    /// let output = format!("{:?}", map);
+    /// assert!(output.contains("\"a\""));
+    /// assert!(output.contains("1"));
+    /// ```
+    ///
+    /// # Complexity
+    ///
+    /// - **Time**: O(n) - iterates over all entries
+    /// - **Space**: O(1) - writes directly to formatter
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "frozendict({{")?;
         for (i, (k, v)) in self.keys.iter().zip(self.vals.iter()).enumerate() {
@@ -47,7 +82,31 @@ where
     /// Formats the map as `frozendict({k: v, ...})` using the `Display` format
     /// for both keys and values.
     ///
-    /// Entries are emitted in insertion (sorted-key) order.  O(n).
+    /// Entries are emitted in insertion order.
+    ///
+    /// # Arguments
+    ///
+    /// * `f` - The formatter to write to
+    ///
+    /// # Returns
+    ///
+    /// A `fmt::Result` indicating success or failure.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use frozendict::frozen_map::FrozenMap;
+    ///
+    /// let map: FrozenMap<&str, i32> = FrozenMap::new([("a", 1)]);
+    /// let output = format!("{}", map);
+    /// assert!(output.contains("a"));
+    /// assert!(output.contains("1"));
+    /// ```
+    ///
+    /// # Complexity
+    ///
+    /// - **Time**: O(n) - iterates over all entries
+    /// - **Space**: O(1) - writes directly to formatter
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "frozendict({{")?;
         for (i, (k, v)) in self.keys.iter().zip(self.vals.iter()).enumerate() {
@@ -82,12 +141,26 @@ where
     ///
     /// # Arguments
     ///
-    /// * `num_spaces`: Number of leading spaces for each entry line.
+    /// * `num_spaces` - Number of leading spaces for each entry line.
+    ///
+    /// # Returns
+    ///
+    /// A formatted string with indented key-value pairs.
+    ///
+    /// # Examples
+    ///
+    /// ```rust
+    /// use frozendict::frozen_map::FrozenMap;
+    ///
+    /// let map: FrozenMap<&str, i32> = FrozenMap::new([("a", 1)]);
+    /// let repr = map.pretty_repr(4);
+    /// assert!(repr.contains("    \"a\": 1,"));
+    /// ```
     ///
     /// # Complexity
     ///
-    /// - **Time**: O(n).
-    /// - **Space**: O(n × num_spaces).
+    /// - **Time**: O(n) - iterates over all entries
+    /// - **Space**: O(n × num_spaces) - allocates string with indentation
     pub fn pretty_repr(&self, num_spaces: usize) -> String {
         let indent = " ".repeat(num_spaces);
         let mut out = String::with_capacity(14 + self.len() * (num_spaces + 4));
