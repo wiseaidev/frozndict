@@ -40,7 +40,7 @@
 
 ```toml
 [dependencies]
-frozendict = "2.1.2"
+frozendict = "2.2.0"
 ```
 
 ```rust
