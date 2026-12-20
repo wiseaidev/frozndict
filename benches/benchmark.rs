@@ -214,6 +214,15 @@ fn bench_string_keys_lookup(c: &mut Criterion) {
     group.bench_function("miss_1024", |b| {
         b.iter(|| black_box(map.get(black_box("key_9999"))));
     });
+    let keys: Vec<&str> = map.keys().map(String::as_str).collect();
+    let mut index = 0usize;
+    group.bench_function("mixed_1024", |b| {
+        b.iter(|| {
+            let key = keys[index % keys.len()];
+            index = index.wrapping_add(1);
+            black_box(map.get(black_box(key)))
+        });
+    });
     group.finish();
 }
 

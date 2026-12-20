@@ -18,6 +18,7 @@ import builtins
 import copy
 import sys
 import timeit
+from itertools import cycle
 from statistics import median
 from typing import Any
 
@@ -36,6 +37,18 @@ def bench(stmt: str, setup: str = "", globals_: dict | None = None) -> float:
     times = timeit.repeat(stmt, setup=setup, repeat=REPEAT, number=NUMBER, globals=g)
     return median(times) / NUMBER
 
+
+def rotating(keys):
+    """Cycle through keys so each lookup gets the next key."""
+    return cycle(keys)
+
+
+def fresh_copies(key: str, count: int) -> list[str]:
+    """Return equal copies of key stored as distinct string objects."""
+    return [key.encode().decode() for _ in range(count)]
+
+
+FRESH_KEYS = fresh_copies("500", N)
 
 py_dict = dict(DATA)
 
@@ -56,6 +69,14 @@ results["Python dict"] = {
     "copy.copy()": bench("copy.copy(d)", globals_={"d": py_dict, "copy": copy}),
     "hash()": None,  # dict is not hashable
     "Lookup": bench("d['500']", globals_={"d": py_dict}),
+    "Lookup mixed keys": bench(
+        "d[next(mixed)]",
+        globals_={"d": py_dict, "mixed": rotating(KEYS)},
+    ),
+    "Lookup equal new str": bench(
+        "d[next(fresh)]",
+        globals_={"d": py_dict, "fresh": rotating(FRESH_KEYS)},
+    ),
 }
 
 try:
@@ -78,6 +99,14 @@ try:
         "copy.copy()": bench("copy.copy(fd)", globals_={"fd": fd_c, "copy": copy}),
         "hash()": bench("hash(fd)", globals_={"fd": fd_c}),
         "Lookup": bench("fd['500']", globals_={"fd": fd_c}),
+        "Lookup mixed keys": bench(
+            "fd[next(mixed)]",
+            globals_={"fd": fd_c, "mixed": rotating(KEYS)},
+        ),
+        "Lookup equal new str": bench(
+            "fd[next(fresh)]",
+            globals_={"fd": fd_c, "fresh": rotating(FRESH_KEYS)},
+        ),
     }
 except ImportError:
     results["frozendict (C)"] = {}
@@ -108,6 +137,14 @@ try:
         ),
         "hash()": bench("hash(fd315)", globals_={"fd315": py315_dict}),
         "Lookup": bench("fd315['500']", globals_={"fd315": py315_dict}),
+        "Lookup mixed keys": bench(
+            "fd315[next(mixed)]",
+            globals_={"fd315": py315_dict, "mixed": rotating(KEYS)},
+        ),
+        "Lookup equal new str": bench(
+            "fd315[next(fresh)]",
+            globals_={"fd315": py315_dict, "fresh": rotating(FRESH_KEYS)},
+        ),
     }
 
 except (AttributeError, ImportError, KeyError) as err:
@@ -133,6 +170,14 @@ try:
         "copy.copy()": bench("copy.copy(m)", globals_={"m": im, "copy": copy}),
         "hash()": bench("hash(m)", globals_={"m": im}),
         "Lookup": bench("m['500']", globals_={"m": im}),
+        "Lookup mixed keys": bench(
+            "m[next(mixed)]",
+            globals_={"m": im, "mixed": rotating(KEYS)},
+        ),
+        "Lookup equal new str": bench(
+            "m[next(fresh)]",
+            globals_={"m": im, "fresh": rotating(FRESH_KEYS)},
+        ),
     }
 except ImportError:
     results["immutables.Map"] = {}
@@ -159,6 +204,14 @@ try:
         "copy.copy()": bench("copy.copy(fd)", globals_={"fd": fd_rs, "copy": copy}),
         "hash()": bench("hash(fd)", globals_={"fd": fd_rs}),
         "Lookup": bench("fd['500']", globals_={"fd": fd_rs}),
+        "Lookup mixed keys": bench(
+            "fd[next(mixed)]",
+            globals_={"fd": fd_rs, "mixed": rotating(KEYS)},
+        ),
+        "Lookup equal new str": bench(
+            "fd[next(fresh)]",
+            globals_={"fd": fd_rs, "fresh": rotating(FRESH_KEYS)},
+        ),
     }
 except ImportError as err:
     print(err)
@@ -186,6 +239,8 @@ OPS = [
     "copy.copy()",
     "hash()",
     "Lookup",
+    "Lookup mixed keys",
+    "Lookup equal new str",
 ]
 LIBS = list(results.keys())
 
