@@ -12,6 +12,7 @@ Usage:
   pip install frozendict immutables frozndict
   python benchmarks/bench_compare.py
 """
+
 from __future__ import annotations
 
 import builtins
