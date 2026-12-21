@@ -48,8 +48,8 @@ maturin develop --features python
 ### From keyword arguments
 
 ```python
-d = FrozenDict(x=1, y=2)
-print(d["x"])  # 1
+>>> d = FrozenDict(x=1, y=2)
+>>> print(d["x"])  # 1
 ```
 
 ### From another FrozenDict (O(1) Arc clone)
@@ -126,6 +126,26 @@ False
 >>> assert d == d2
 ```
 
+### Deep immutability
+
+By default, built-in mutable containers are recursively frozen: lists and
+nested tuples become tuples, dictionaries become `FrozenDict`, sets become
+`frozenset`, and bytearrays or memoryviews become `bytes`. Pass `deep=False` to
+retain references to input values:
+
+```python
+>>> source = {"items": [1, {"tags": {"rust", "python"}}]}
+>>> d = FrozenDict(source)
+>>> d["items"][0]
+1
+>>> d["items"][1]["tags"] == frozenset({"rust", "python"})
+True
+```
+
+Cyclic built-in container graphs raise `ValueError`. Arbitrary user-defined
+objects are retained as-is because their mutability cannot be inferred safely.
+Use `deep=False` only when retaining mutable values is intentional.
+
 ### Immutability
 
 ```python
@@ -138,35 +158,49 @@ False
 'frozendict' object does not support mutation
 ```
 
+### Nested auto-freeze
+
+When constructing from a dict containing lists, sets, or nested dicts, values
+are automatically frozen by default:
+
+```python
+>>> d = FrozenDict({"nums": [1, 2, 3], "tags": {"rust", "python"}})
+>>> print(type(d["nums"]))  # <class 'tuple'>
+<class 'tuple'>
+>>> print(type(d["tags"]))  # <class 'frozenset'>
+<class 'frozenset'>
+```
+
+Direct instance lookup for dunder names raises `AttributeError`, while Python's
+operator and pickle protocols continue to work through the type slots. This is
+API hiding, not a security boundary against Python-level introspection.
+
 ## 📖 API Reference
 
-| Method / Special Method       | Returns      | Complexity     | Description                                |
-| ----------------------------- | ------------ | -------------- | ------------------------------------------ |
-| `FrozenDict(*args, **kwargs)` | `FrozenDict` | O(n log n)     | Constructor; O(1) when arg is `FrozenDict` |
-| `d[key]`                      | value        | O(log n)       | Item access                                |
-| `key in d`                    | `bool`       | O(log n)       | Membership test                            |
-| `len(d)`                      | `int`        | O(1)           | Entry count                                |
-| `hash(d)`                     | `int`        | O(1)           | Pre-computed aggregate hash                |
-| `d == other`                  | `bool`       | O(1)/O(n)      | Hash short-circuit then element-wise       |
-| `iter(d)`                     | iterator     | O(1)/O(n)      | Iterates keys in insertion order           |
-| `reversed(d)`                 | iterator     | O(n)           | Reversed key iteration                     |
-| `repr(d)`                     | `str`        | O(n)           | `frozendict({...})`                        |
-| `d.get(key, default=None)`    | value / None | O(log n)       | Safe lookup with default                   |
-| `d.keys()`                    | `KeysView`   | O(1)           | Returns lazy view                          |
-| `d.values()`                  | `ValuesView` | O(1)           | Returns lazy view                          |
-| `d.items()`                   | `ItemsView`  | O(1)           | Returns lazy view                          |
-| `d.copy()`                    | `FrozenDict` | O(1)           | Arc clone                                  |
-| `d.__or__(other)`             | `FrozenDict` | O((m+n) log n) | `d \| other` merge; other wins             |
-| `d.__ror__(other)`            | `FrozenDict` | O((m+n) log n) | `other \| d`                               |
-| `d.__reduce__()`              | tuple        | O(n)           | Pickle support                             |
-| `d.__dir__()`                 | -            | -              | Raises `AttributeError` (mutation guard)   |
+| Method / Special Method                           | Returns      | Complexity     | Description                                                 |
+| ------------------------------------------------- | ------------ | -------------- | ----------------------------------------------------------- |
+| `FrozenDict(source=None, *, deep=True, **kwargs)` | `FrozenDict` | O(N)           | Constructor; shares storage for known deeply frozen sources |
+| `d[key]`                                          | value        | O(log n)       | Item access                                                 |
+| `key in d`                                        | `bool`       | O(log n)       | Membership test                                             |
+| `len(d)`                                          | `int`        | O(1)           | Entry count                                                 |
+| `hash(d)`                                         | `int`        | O(1)           | Pre-computed aggregate hash                                 |
+| `d == other`                                      | `bool`       | O(1)/O(n)      | Hash short-circuit then element-wise                        |
+| `iter(d)`                                         | iterator     | O(1)/O(n)      | Iterates keys in insertion order                            |
+| `reversed(d)`                                     | iterator     | O(n)           | Reversed key iteration                                      |
+| `repr(d)`                                         | `str`        | O(n)           | `frozendict({...})`                                         |
+| `d.get(key, default=None)`                        | value / None | O(log n)       | Safe lookup with default                                    |
+| `d.keys()`                                        | `KeysView`   | O(1)           | Returns lazy view                                           |
+| `d.values()`                                      | `ValuesView` | O(1)           | Returns lazy view                                           |
+| `d.items()`                                       | `ItemsView`  | O(1)           | Returns lazy view                                           |
+| `d.copy()`                                        | `FrozenDict` | O(1)           | Arc clone                                                   |
+| `d \| other`                                      | `FrozenDict` | O((m+n) log n) | Merge; `other` wins                                         |
+| `other \| d`                                      | `FrozenDict` | O((m+n) log n) | Reverse merge                                               |
+| `d.delete(key)`                                   | `FrozenDict` | O(n)           | Returns a copy without the key                              |
+| `pickle.dumps(d)`                                 | bytes        | O(n)           | Pickle support through Python's protocol                    |
 
-## 📊 Running Benchmarks
+## 📊 Benchmarks
 
-```sh
-pip install frozndict frozendict
-python benchmarks/benchmark.py
-```
+Refer to [BENCH.md](https://github.com/wiseaidev/frozndict/blob/main/BENCH.md) for full benchmark tables, methodology, and Python comparisons.
 
 ## 📄 License
 

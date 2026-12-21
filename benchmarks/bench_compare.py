@@ -28,6 +28,8 @@ NUMBER = 5000
 
 DATA: dict[str, Any] = {str(i): i for i in range(N)}
 KEYS = list(DATA.keys())
+PAIR_DATA = list(DATA.items())
+OTHER = {"extra": 1}
 
 results: dict[str, dict[str, float | None]] = {}
 
@@ -48,21 +50,36 @@ def fresh_copies(key: str, count: int) -> list[str]:
     return [key.encode().decode() for _ in range(count)]
 
 
+def independent_mapping(mapping: dict[str, str]) -> dict[str, str]:
+    """Return an equal mapping with distinct key and value string objects."""
+    return {
+        key.encode().decode(): value.encode().decode() for key, value in mapping.items()
+    }
+
+
 FRESH_KEYS = fresh_copies("500", N)
+EQUALITY_DATA = {str(i): str(i) for i in range(N)}
+EQUALITY_COPY = independent_mapping(EQUALITY_DATA)
+EQUALITY_REORDERED = dict(reversed(list(EQUALITY_COPY.items())))
 
 py_dict = dict(DATA)
-
-py_dict_equal = dict(DATA)
-py_dict_reordered = dict(reversed(list(DATA.items())))
+py_dict_equality = dict(EQUALITY_DATA)
+py_dict_equal = dict(EQUALITY_COPY)
+py_dict_reordered = dict(EQUALITY_REORDERED)
 
 results["Python dict"] = {
     "Construction": bench("dict(DATA)", globals_={"DATA": DATA}),
+    "Construction shallow": bench("dict(DATA)", globals_={"DATA": DATA}),
+    "Construction from pairs": bench(
+        "dict(PAIR_DATA)", globals_={"PAIR_DATA": PAIR_DATA}
+    ),
     "Clone O(1)": bench("d.copy()", globals_={"d": py_dict}),
-    "Equality": bench(
-        "d == d_equal", globals_={"d": py_dict, "d_equal": py_dict_equal}
+    "Independent equality": bench(
+        "d == d_equal", globals_={"d": py_dict_equality, "d_equal": py_dict_equal}
     ),
     "Equality reordered": bench(
-        "d == d_reordered", globals_={"d": py_dict, "d_reordered": py_dict_reordered}
+        "d == d_reordered",
+        globals_={"d": py_dict_equality, "d_reordered": py_dict_reordered},
     ),
     "Identity equality": bench("d == d", globals_={"d": py_dict}),
     "Iteration": bench("list(d)", globals_={"d": py_dict}),
@@ -77,22 +94,34 @@ results["Python dict"] = {
         "d[next(fresh)]",
         globals_={"d": py_dict, "fresh": rotating(FRESH_KEYS)},
     ),
+    "Union": bench("d | other", globals_={"d": py_dict, "other": OTHER}),
+    "Reverse union": bench("other | d", globals_={"d": py_dict, "other": OTHER}),
+    "Reversed iteration": bench("list(reversed(d))", globals_={"d": py_dict}),
+    "fromkeys": bench("dict.fromkeys(KEYS, 0)", globals_={"KEYS": KEYS}),
 }
 
 try:
     from frozendict import frozendict as FD_C
 
     fd_c = FD_C(DATA)
-    fd_c_equal = FD_C(dict(DATA))
-    fd_c_reordered = FD_C(dict(reversed(list(DATA.items()))))
+    fd_c_equality = FD_C(EQUALITY_DATA)
+    fd_c_equal = FD_C(EQUALITY_COPY)
+    fd_c_reordered = FD_C(EQUALITY_REORDERED)
     results["frozendict (C)"] = {
         "Construction": bench("FD_C(DATA)", globals_={"FD_C": FD_C, "DATA": DATA}),
+        "Construction shallow": bench(
+            "FD_C(DATA)", globals_={"FD_C": FD_C, "DATA": DATA}
+        ),
+        "Construction from pairs": bench(
+            "FD_C(PAIR_DATA)", globals_={"FD_C": FD_C, "PAIR_DATA": PAIR_DATA}
+        ),
         "Clone O(1)": bench("fd.copy()", globals_={"fd": fd_c}),
-        "Equality": bench(
-            "fd == fd_equal", globals_={"fd": fd_c, "fd_equal": fd_c_equal}
+        "Independent equality": bench(
+            "fd == fd_equal", globals_={"fd": fd_c_equality, "fd_equal": fd_c_equal}
         ),
         "Equality reordered": bench(
-            "fd == fd_reordered", globals_={"fd": fd_c, "fd_reordered": fd_c_reordered}
+            "fd == fd_reordered",
+            globals_={"fd": fd_c_equality, "fd_reordered": fd_c_reordered},
         ),
         "Identity equality": bench("fd == fd", globals_={"fd": fd_c}),
         "Iteration": bench("list(fd)", globals_={"fd": fd_c}),
@@ -107,6 +136,12 @@ try:
             "fd[next(fresh)]",
             globals_={"fd": fd_c, "fresh": rotating(FRESH_KEYS)},
         ),
+        "Union": bench("fd | other", globals_={"fd": fd_c, "other": OTHER}),
+        "Reverse union": bench("other | fd", globals_={"fd": fd_c, "other": OTHER}),
+        "Reversed iteration": bench("list(reversed(fd))", globals_={"fd": fd_c}),
+        "fromkeys": bench(
+            "FD_C.fromkeys(KEYS, 0)", globals_={"FD_C": FD_C, "KEYS": KEYS}
+        ),
     }
 except ImportError:
     results["frozendict (C)"] = {}
@@ -115,20 +150,29 @@ except ImportError:
 try:
     py_frozendict: Any = vars(builtins)["frozendict"]
     py315_dict = py_frozendict(DATA)
-    py315_equal = py_frozendict(dict(DATA))
-    py315_reordered = py_frozendict(dict(reversed(list(DATA.items()))))
+    py315_equality = py_frozendict(EQUALITY_DATA)
+    py315_equal = py_frozendict(EQUALITY_COPY)
+    py315_reordered = py_frozendict(EQUALITY_REORDERED)
 
     results["Python3.15 frozendict"] = {
         "Construction": bench(
             "frozendict(DATA)", globals_={"frozendict": py_frozendict, "DATA": DATA}
         ),
+        "Construction shallow": bench(
+            "frozendict(DATA)", globals_={"frozendict": py_frozendict, "DATA": DATA}
+        ),
+        "Construction from pairs": bench(
+            "frozendict(PAIR_DATA)",
+            globals_={"frozendict": py_frozendict, "PAIR_DATA": PAIR_DATA},
+        ),
         "Clone O(1)": bench("fd315.copy()", globals_={"fd315": py315_dict}),
-        "Equality": bench(
-            "fd315 == fd_equal", globals_={"fd315": py315_dict, "fd_equal": py315_equal}
+        "Independent equality": bench(
+            "fd315 == fd_equal",
+            globals_={"fd315": py315_equality, "fd_equal": py315_equal},
         ),
         "Equality reordered": bench(
             "fd315 == fd_reordered",
-            globals_={"fd315": py315_dict, "fd_reordered": py315_reordered},
+            globals_={"fd315": py315_equality, "fd_reordered": py315_reordered},
         ),
         "Identity equality": bench("fd315 == fd315", globals_={"fd315": py315_dict}),
         "Iteration": bench("list(fd315)", globals_={"fd315": py315_dict}),
@@ -145,6 +189,17 @@ try:
             "fd315[next(fresh)]",
             globals_={"fd315": py315_dict, "fresh": rotating(FRESH_KEYS)},
         ),
+        "Union": bench("fd315 | other", globals_={"fd315": py315_dict, "other": OTHER}),
+        "Reverse union": bench(
+            "other | fd315", globals_={"fd315": py315_dict, "other": OTHER}
+        ),
+        "Reversed iteration": bench(
+            "list(reversed(fd315))", globals_={"fd315": py315_dict}
+        ),
+        "fromkeys": bench(
+            "py_frozendict.fromkeys(KEYS, 0)",
+            globals_={"py_frozendict": py_frozendict, "KEYS": KEYS},
+        ),
     }
 
 except (AttributeError, ImportError, KeyError) as err:
@@ -156,14 +211,23 @@ try:
     from immutables import Map as IMap
 
     im = IMap(DATA)
-    im_equal = IMap(dict(DATA))
-    im_reordered = IMap(dict(reversed(list(DATA.items()))))
+    im_equality = IMap(EQUALITY_DATA)
+    im_equal = IMap(EQUALITY_COPY)
+    im_reordered = IMap(EQUALITY_REORDERED)
     results["immutables.Map"] = {
         "Construction": bench("IMap(DATA)", globals_={"IMap": IMap, "DATA": DATA}),
+        "Construction shallow": bench(
+            "IMap(DATA)", globals_={"IMap": IMap, "DATA": DATA}
+        ),
+        "Construction from pairs": bench(
+            "IMap(PAIR_DATA)", globals_={"IMap": IMap, "PAIR_DATA": PAIR_DATA}
+        ),
         "Clone O(1)": bench("copy.copy(m)", globals_={"m": im, "copy": copy}),
-        "Equality": bench("m == m_equal", globals_={"m": im, "m_equal": im_equal}),
+        "Independent equality": bench(
+            "m == m_equal", globals_={"m": im_equality, "m_equal": im_equal}
+        ),
         "Equality reordered": bench(
-            "m == m_reordered", globals_={"m": im, "m_reordered": im_reordered}
+            "m == m_reordered", globals_={"m": im_equality, "m_reordered": im_reordered}
         ),
         "Identity equality": bench("m == m", globals_={"m": im}),
         "Iteration": bench("list(m.keys())", globals_={"m": im}),
@@ -187,17 +251,27 @@ try:
     from frozndict import frozendict as FD_RS
 
     fd_rs = FD_RS(DATA)
-    fd_rs_equal = FD_RS(dict(DATA))
-    fd_rs_reordered = FD_RS(dict(reversed(list(DATA.items()))))
+    fd_rs_shared = FD_RS(fd_rs)
+    fd_rs_equality = FD_RS(EQUALITY_DATA)
+    fd_rs_equal = FD_RS(EQUALITY_COPY)
+    fd_rs_reordered = FD_RS(EQUALITY_REORDERED)
+    assert fd_rs_shared is not fd_rs
+    assert fd_rs_shared == fd_rs
     results["frozndict 🧊"] = {
         "Construction": bench("FD_RS(DATA)", globals_={"FD_RS": FD_RS, "DATA": DATA}),
+        "Construction shallow": bench(
+            "FD_RS(DATA, deep=False)", globals_={"FD_RS": FD_RS, "DATA": DATA}
+        ),
+        "Construction from pairs": bench(
+            "FD_RS(PAIR_DATA)", globals_={"FD_RS": FD_RS, "PAIR_DATA": PAIR_DATA}
+        ),
         "Clone O(1)": bench("fd.copy()", globals_={"fd": fd_rs}),
-        "Equality": bench(
-            "fd == fd_equal", globals_={"fd": fd_rs, "fd_equal": fd_rs_equal}
+        "Independent equality": bench(
+            "fd == fd_equal", globals_={"fd": fd_rs_equality, "fd_equal": fd_rs_equal}
         ),
         "Equality reordered": bench(
             "fd == fd_reordered",
-            globals_={"fd": fd_rs, "fd_reordered": fd_rs_reordered},
+            globals_={"fd": fd_rs_equality, "fd_reordered": fd_rs_reordered},
         ),
         "Identity equality": bench("fd == fd", globals_={"fd": fd_rs}),
         "Iteration": bench("list(fd)", globals_={"fd": fd_rs}),
@@ -211,6 +285,12 @@ try:
         "Lookup equal new str": bench(
             "fd[next(fresh)]",
             globals_={"fd": fd_rs, "fresh": rotating(FRESH_KEYS)},
+        ),
+        "Union": bench("fd | other", globals_={"fd": fd_rs, "other": OTHER}),
+        "Reverse union": bench("other | fd", globals_={"fd": fd_rs, "other": OTHER}),
+        "Reversed iteration": bench("list(reversed(fd))", globals_={"fd": fd_rs}),
+        "fromkeys": bench(
+            "FD_RS.fromkeys(KEYS, 0)", globals_={"FD_RS": FD_RS, "KEYS": KEYS}
         ),
     }
 except ImportError as err:
@@ -231,8 +311,10 @@ def fmt(v: float | None) -> str:
 
 OPS = [
     "Construction",
+    "Construction shallow",
+    "Construction from pairs",
     "Clone O(1)",
-    "Equality",
+    "Independent equality",
     "Equality reordered",
     "Identity equality",
     "Iteration",
@@ -241,6 +323,10 @@ OPS = [
     "Lookup",
     "Lookup mixed keys",
     "Lookup equal new str",
+    "Union",
+    "Reverse union",
+    "Reversed iteration",
+    "fromkeys",
 ]
 LIBS = list(results.keys())
 

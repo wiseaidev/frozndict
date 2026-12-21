@@ -17,19 +17,6 @@ compiled from Rust via PyO3/maturin, along with three view types:
 The ``frozendict`` name is provided as a convenience lowercase alias of
 :class:`FrozenDict`.
 
-New in 2.1
-----------
-- :class:`FrozenKeysView` and :class:`FrozenItemsView` support full set
-  algebra: ``&``, ``|``, ``-``, ``^``, and ``isdisjoint``.
-- ``copy.copy()`` and ``copy.deepcopy()`` work correctly (O(1), return self).
-- Pickle is fully supported across all protocols 0-5.
-- :class:`FrozenDict` is registered as a :class:`collections.abc.Mapping`.
-- :class:`FrozenDict` supports subclassing for polymorphism.
-- ``FrozenDict[str, int]`` generic subscript syntax is supported.
-- ``__reversed__`` is implemented.
-- Insertion order is preserved exactly as in CPython ``dict`` (Python 3.7+).
-- ``|`` and ``__ror__`` are supported; ``|=`` falls back to ``__or__``.
-
 Example
 -------
 >>> from frozndict import frozendict

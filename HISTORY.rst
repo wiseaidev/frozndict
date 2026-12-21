@@ -2,7 +2,42 @@
 History
 =======
 
-2.2.1 (2026-09-19)
+2.3.0 (2026-12-21)
+------------------
+* **Deep immutability**: Constructor now recursively freezes built-in mutable containers by default:
+  * Lists and nested tuples become tuples
+  * Dictionaries become :class:`FrozenDict`
+  * Sets become frozensets
+  * Bytearrays and memoryviews become bytes
+  * Pass ``deep=False`` to bypass deep immutability
+  * Cyclic built-in container graphs raise ``ValueError``
+  * Preserves object identity for shared containers
+* **String lookup cache optimization**: Cache now uses pointer identity and automatically disables when distinct keys are observed
+* **Identity equality optimization**: Added first-entry identity check before comparing cached sequences
+* **New method**: ``delete(key)`` returns a copy without the requested key
+* **Dunder attribute privacy**: ``__getattribute__`` raises ``AttributeError`` for dunder names while preserving type slots for operators and pickle
+* **Performance optimizations for deeply frozen objects**:
+  * ``from_owned_dict`` wraps owned dicts without copying entries
+  * ``__reversed__`` uses CPython's dictionary iterator directly
+  * ``__reduce__`` uses CPython's dict copy for pickle
+  * ``fromkeys`` uses CPython's fromkeys with auto-freeze
+  * Merge and union operations reuse existing frozen storage when possible
+* **Python 3.15+**: Minimum Python version raised to 3.15
+* **Test coverage**: Added comprehensive deep immutability, delete, and dunder privacy tests
+
+2.2.0 (2026-12-19)
+------------------
+* :class:`FrozenKeysView` and :class:`FrozenItemsView` support full set algebra: ``&``, ``|``, ``-``, ``^``, and ``isdisjoint``.
+* ``copy.copy()`` and ``copy.deepcopy()`` work correctly (O(1), return self).
+* Pickle is fully supported across all protocols 0-5.
+* :class:`FrozenDict` is registered as a :class:`collections.abc.Mapping`.
+* :class:`FrozenDict` supports subclassing for polymorphism.
+* ``FrozenDict[str, int]`` generic subscript syntax is supported.
+* ``__reversed__`` is implemented.
+* Insertion order is preserved exactly as in CPython ``dict`` (Python 3.7+).
+* ``|`` and ``__ror__`` are supported; ``|=`` falls back to ``__or__``.
+
+2.1.1 (2026-09-19)
 ------------------
 
 * **Modular Architecture**: Refactored core Rust map into a cleaner, multi-module structure.
@@ -13,7 +48,7 @@ History
 * **View Improvements**: Fixed `isdisjoint` and set operators (`&`, `|`, `-`, `^`) for views.
 * **Correctness**: Ensured order-independent deep equality (`__eq__`) and fixed edge cases causing test failures.
 
-2.2.1 (2026-07-13)
+2.1.0 (2026-07-13)
 ------------------
 
 * **Insertion ordering**: keys, values, and items now iterate in

@@ -140,11 +140,12 @@ def test_duplicate_equal_keys_keep_first_key_and_last_value():
     assert frozen[collision] == "collision"
 
 
-def test_unhashable_values_are_allowed_until_hashing():
+def test_constructor_deep_freezes_nested_containers():
     frozen = frozendict({"list": [], "dict": {}})
-    assert len(frozen) == 2
-    with pytest.raises(TypeError):
-        hash(frozen)
+
+    assert frozen["list"] == ()
+    assert frozen["dict"] == frozendict()
+    assert hash(frozen) == hash(frozendict(list=(), dict=frozendict()))
 
 
 def test_or(frozen_dict, frozen_empty_dict):

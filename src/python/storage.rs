@@ -12,6 +12,7 @@
 //! - **Hash cache**: Atomic cache for the computed Python hash
 //! - **Tuple caches**: `OnceLock`-cached tuples for keys, values, and items iteration
 //! - **String lookup cache**: One-entry cache for repeated exact string lookups
+
 //!
 //! ## Hash Computation
 //!
@@ -28,7 +29,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyIterator, PyString, PyTuple};
 
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 
 use super::types::Obj;
 
@@ -129,6 +130,7 @@ fn python_shuffle_bits(hash: usize) -> usize {
 /// * `len` - Cached length of the dictionary
 /// * `hash_cache` - Atomic cache for the computed Python hash (sentinel: -1)
 /// * `first_string_lookup` - One-entry cache for repeated exact string lookups
+/// * `string_lookup_cache_disabled` - Indicates that distinct lookup keys were observed
 /// * `identity_sequence` - Cached identity sequence for order-independent operations
 /// * `keys_tuple` - `OnceLock`-cached tuple of keys for fast iteration
 /// * `values_tuple` - `OnceLock`-cached tuple of values for fast iteration
@@ -138,6 +140,8 @@ pub struct PyMap {
     len: usize,
     hash_cache: AtomicIsize,
     first_string_lookup: OnceLock<(Py<PyString>, Obj)>,
+    string_lookup_cache_disabled: AtomicBool,
+
     identity_sequence: OnceLock<Box<[usize]>>,
     keys_tuple: OnceLock<Py<PyTuple>>,
     values_tuple: OnceLock<Py<PyTuple>>,
@@ -161,6 +165,22 @@ impl PyMap {
         let dict = source.copy()?.unbind();
         let len = dict.bind(py).len();
         Ok(Self::new(dict, len))
+    }
+
+    /// Wraps an owned private dictionary without copying its entries.
+    ///
+    /// The dictionary must not be mutated after it is passed here.
+    ///
+    /// # Arguments
+    ///
+    /// * `dict` - An owned dictionary whose storage is private to this map
+    /// * `len` - The current dictionary length
+    ///
+    /// # Returns
+    ///
+    /// A new `PyMap` with fresh operation caches.
+    pub fn from_owned_dict(dict: Py<PyDict>, len: usize) -> Self {
+        Self::new(dict, len)
     }
 
     /// Creates a new `PyMap` from an iterator of key-value pairs.
@@ -210,6 +230,8 @@ impl PyMap {
             len,
             hash_cache: AtomicIsize::new(-1),
             first_string_lookup: OnceLock::new(),
+            string_lookup_cache_disabled: AtomicBool::new(false),
+
             identity_sequence: OnceLock::new(),
             keys_tuple: OnceLock::new(),
             values_tuple: OnceLock::new(),
@@ -322,16 +344,21 @@ impl PyMap {
         py: Python<'py>,
         key: &Bound<'py, PyAny>,
     ) -> PyResult<Option<Bound<'py, PyAny>>> {
-        let is_exact_string = key.is_exact_instance_of::<PyString>();
-        if is_exact_string
-            && let Some((cached_key, cached_value)) = self.first_string_lookup.get()
-            && cached_key.bind(py).is(key)
+        let mut cache_disabled = self.string_lookup_cache_disabled.load(Ordering::Relaxed);
+        if !cache_disabled && let Some((cached_key, cached_value)) = self.first_string_lookup.get()
         {
-            return Ok(Some(cached_value.bind(py).clone()));
+            if cached_key.as_ptr() == key.as_ptr() {
+                return Ok(Some(cached_value.bind(py).clone()));
+            }
+            cache_disabled = true;
+            self.string_lookup_cache_disabled
+                .store(true, Ordering::Relaxed);
         }
 
         let value = self.dict.bind(py).get_item(key)?;
-        if is_exact_string
+        if !cache_disabled
+            && self.first_string_lookup.get().is_none()
+            && key.is_exact_instance_of::<PyString>()
             && let Some(value) = value.as_ref()
             && let Ok(string) = key.cast::<PyString>()
         {
@@ -344,9 +371,8 @@ impl PyMap {
 
     /// Checks if two `PyMap` instances have identical entries by pointer identity.
     ///
-    /// Compares cached identity sequences of key/value pointers. This is an
-    /// optimization for fast equality when maps might share the same underlying
-    /// objects.
+    /// Checks first-entry identity before comparing cached key/value pointer
+    /// sequences. This avoids building full sequences for unrelated maps.
     ///
     /// # Arguments
     ///
@@ -360,6 +386,22 @@ impl PyMap {
         if self.len != other.len {
             return false;
         }
+        if self.len == 0 {
+            return true;
+        }
+
+        let mut left_entries = self.dict.bind(py).iter();
+        let mut right_entries = other.dict.bind(py).iter();
+        let Some((left_key, left_value)) = left_entries.next() else {
+            return false;
+        };
+        let Some((right_key, right_value)) = right_entries.next() else {
+            return false;
+        };
+        if !left_key.is(&right_key) || !left_value.is(&right_value) {
+            return false;
+        }
+
         self.identity_sequence(py) == other.identity_sequence(py)
     }
 
