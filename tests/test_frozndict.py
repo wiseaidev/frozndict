@@ -16,7 +16,7 @@ from frozndict import __version__, frozendict
 
 
 def test_version():
-    assert __version__ == "2.2.1"
+    assert __version__ == "2.3.0"
 
 
 @pytest.fixture

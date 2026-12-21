@@ -48,7 +48,7 @@ from frozndict._frozndict import (
 
 __author__ = "Mahmoud Harmouch"
 __email__ = "oss@wiseai.dev"
-__version__ = "2.2.1"
+__version__ = "2.3.0"
 
 frozendict = FrozenDict
 

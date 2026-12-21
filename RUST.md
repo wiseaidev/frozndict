@@ -8,7 +8,7 @@ language bindings.
 
 ```toml
 [dependencies]
-frozendict = "2.2.1"
+frozendict = "2.3.0"
 ```
 
 ## 🗂 Module Structure
