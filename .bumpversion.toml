@@ -25,9 +25,9 @@ replace = "{new_version}"
 search = {current_version}
 replace = {new_version}
 
-[bumpversion:file:HISTORY.rst]
-search = {current_version}
-replace = {new_version}
+# [bumpversion:file:HISTORY.rst]
+# search = {current_version}
+# replace = {new_version}
 
 [bumpversion:file:rpm/frozendict.spec]
 search = Version:        {current_version}

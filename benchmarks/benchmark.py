@@ -21,7 +21,7 @@ Usage::
 
 Requirements::
 
-    pip install frozendict immutables
+    pip install frozendict immutables frozndict
 """
 
 import sys
@@ -328,6 +328,9 @@ def main(number):
                     if benchmark["name"] == BENCH_DELETE_NAME:
                         if isinstance(o, dict):
                             benchmark["code"] = "del o.copy()[one_key]"
+                            # pylint: disable=no-else-continue
+                        if isinstance(o, py_frozendict):
+                            continue
                         else:
                             benchmark["code"] = (
                                 "o.delete(one_key)"

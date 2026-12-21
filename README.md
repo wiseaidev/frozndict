@@ -14,12 +14,12 @@
 [![CI](https://github.com/wiseaidev/frozndict/actions/workflows/ci.yml/badge.svg)](https://github.com/wiseaidev/frozndict/actions/workflows/ci.yml)
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/wiseaidev)
 
-> `frozendict` is a state of the art world's most memory-efficient immutable hashmap written in **100% safe Rust**, with native Python and Node.js bindings 🗿.
+> `frozendict` is a state of the art world's most memory-efficient deeply immutable hashmap written in **100% safe Rust**, with native Python and Node.js bindings 🗿.
 
 <div align="center">
 
-|                                                    Construction Scaling                                                    |                                                 Lookup Performance                                                 |                                                Iteration Performance                                                 |                                                Equality Performance                                                |
-| :------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------: |
+|                                                   Construction Scaling                                                    |                                                Lookup Performance                                                 |                                                Iteration Performance                                                |                                               Equality Performance                                                |
+| :-----------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------: |
 | ![Construction](https://raw.githubusercontent.com/wiseaidev/frozndict/refs/heads/main/assets/benchmarks/construction.svg) | ![Lookup](https://raw.githubusercontent.com/wiseaidev/frozndict/refs/heads/main/assets/benchmarks/lookup_hit.svg) | ![Iteration](https://raw.githubusercontent.com/wiseaidev/frozndict/refs/heads/main/assets/benchmarks/iteration.svg) | ![Equality](https://raw.githubusercontent.com/wiseaidev/frozndict/refs/heads/main/assets/benchmarks/equality.svg) |
 
 </div>
@@ -28,11 +28,11 @@
 
 ## 🚀 Installation
 
-| Platform          | Command                                                                                  |
-| ----------------- | ---------------------------------------------------------------------------------------- |
-| **Rust library**  | `cargo add frozendict`                                                                   |
-| **Python**        | `pip install frozndict`                                                                  |
-| **Node.js**       | `npm i frozendict`                                                                       |
+| Platform          | Command                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| **Rust library**  | `cargo add frozendict`                                                                  |
+| **Python**        | `pip install frozndict`                                                                 |
+| **Node.js**       | `npm i frozendict`                                                                      |
 | **Debian/Ubuntu** | Download `.deb` from [GitHub Releases](https://github.com/wiseaidev/frozndict/releases) |
 | **RHEL/Fedora**   | Download `.rpm` from [GitHub Releases](https://github.com/wiseaidev/frozndict/releases) |
 
@@ -125,6 +125,10 @@ Refer to [BENCH.md](https://github.com/wiseaidev/frozndict/blob/main/BENCH.md) f
 ## 🔒 Safety
 
 This crate uses `#![forbid(unsafe_code)]` in all Rust modules except the Node.js FFI layer, which requires `unsafe` for napi-rs interop. Every other byte of implementation is safe Rust.
+
+## 🤝 Contributions
+
+Contributions are welcome! Refer to [CONTRIBUTING.rst](https://github.com/wiseaidev/frozndict/blob/main/CONTRIBUTING.rst) for guidance on how to contribute to this repo from scratch.
 
 ## 📚 Further Reading
 

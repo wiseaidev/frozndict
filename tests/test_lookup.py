@@ -89,6 +89,7 @@ def test_non_string_keys_mixed_with_string_keys():
     assert fd[fresh("alpha")] == 1
     assert fd[2] == "two"
 
+
 # Copyright 2026 Mahmoud Harmouch.
 #
 # Licensed under the MIT license
