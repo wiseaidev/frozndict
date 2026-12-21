@@ -4,6 +4,7 @@
 
 [![frozendict logo](https://raw.githubusercontent.com/wiseaidev/frozndict/refs/heads/main/assets/banner.png)](https://github.com/wiseaidev/frozndict)
 
+[![pre-commit.ci status](https://results.pre-commit.ci/badge/github/wiseaidev/frozndict/main.svg)](https://results.pre-commit.ci/latest/github/wiseaidev/frozndict/main)
 [![Crates.io](https://img.shields.io/crates/v/frozendict.svg)](https://crates.io/crates/frozendict)
 [![Docs.rs](https://docs.rs/frozendict/badge.svg)](https://docs.rs/frozendict)
 [![PyPI](https://img.shields.io/pypi/v/frozndict.svg)](https://pypi.org/project/frozndict)
